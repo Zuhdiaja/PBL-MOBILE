@@ -24,13 +24,24 @@ jangan pernah menyalinnya ke repository atau chat.
 | Jenis | Client ID |
 | --- | --- |
 | Web application | `855765000526-dcagltlb62fkdpqv0bkhhceu8a57ssps.apps.googleusercontent.com` |
-| Android | `855765000526-ghe5ee2om1llevphi01hcik8pg9ttriv.apps.googleusercontent.com` |
+| Android (`com.linkguard.indonesiacemas`) | `855765000526-ddnjpq4vi0pd97a6qfs3jvk42essmpu.apps.googleusercontent.com` |
+| Android lama (`com.example.pbl_semester5`) | `855765000526-ghe5ee2om1llevphi01hcik8pg9ttriv.apps.googleusercontent.com` |
 
 Client Android dicocokkan Google lewat package name
 `com.linkguard.indonesiacemas` dan SHA-1 debug keystore mesin yang menjalankan
 aplikasi, jadi client Android tidak pernah ditulis di perintah; yang selalu
 dipakai di perintah adalah client **Web** (sebagai `serverClientId` agar Google
 mengeluarkan ID token).
+
+Setiap anggota tim menandatangani build debug dengan keystore laptopnya sendiri,
+jadi SHA-1 tiap mesin harus didaftarkan pada client Android yang sama atau dibuat
+client terpisah. SHA-1 debug keystore yang sudah terdaftar:
+`96:23:BE:40:5F:5A:AD:4F:FA:AA:43:63:EC:96:38:33:CE:5C:97:82`. Client Android
+lama dibiarkan aktif sampai semua build pindah ke package baru. Untuk build
+release, daftarkan juga SHA-1 keystore release yang dipakai CI.
+
+Client ID Android yang baru juga perlu ditambahkan ke `GOOGLE_MOBILE_CLIENT_IDS`
+pada `App/Web/.env` agar `aud` token Google diterima API.
 
 ### Perintah siap salin per platform
 
