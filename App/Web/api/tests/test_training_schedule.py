@@ -58,12 +58,12 @@ def test_scheduled_training_switches_serving_and_publishes_metrics(app, authenti
 
     train = schedule.train
 
-    def verify_old_model(rows):
+    def verify_old_model(rows, reported=frozenset()):
         with app.app_context():
             assert predict("https://benign0.com/example")[0].id == first_id
             assert db.session.get(TrainingSchedule, 1).last_status == "running"
             schedule.run_due(NOW + timedelta(days=2))
-        return train(rows)
+        return train(rows, reported)
 
     monkeypatch.setattr(schedule, "train", verify_old_model)
     with app.app_context():
@@ -104,8 +104,8 @@ def test_replacement_during_training_does_not_activate_stale_model(app, authenti
     assert client.put("/api/v1/ml/schedule", json={"enabled": True, "time": "02:00"}, headers=headers).status_code == 200
     train = schedule.train
 
-    def replace_dataset(rows):
-        result = train(rows)
+    def replace_dataset(rows, reported=frozenset()):
+        result = train(rows, reported)
         with app.app_context():
             seed_dataset("replacement")
             db.session.delete(db.session.get(Dataset, "training"))
@@ -154,11 +154,11 @@ def test_manual_training_uses_shared_scheduler(app, authenticated, monkeypatch):
 
     train = schedule.train
 
-    def check_during_training(rows):
+    def check_during_training(rows, reported=frozenset()):
         assert request_training("manual-next").json["error"]["code"] == "training_busy"
         with app.app_context():
             assert predict("benign0.com/example")[0].id == first_id
-        return train(rows)
+        return train(rows, reported)
 
     monkeypatch.setattr(schedule, "train", check_during_training)
     assert request_training("manual-next").status_code == 202
@@ -224,13 +224,13 @@ def test_low_recall_can_be_approved_after_a_legacy_rejection(app, authenticated,
         seed_dataset("first")
         train = schedule.train
 
-        def low_recall(rows):
-            pipeline, payload = train(rows)
+        def low_recall(rows, reported=frozenset()):
+            pipeline, payload = train(rows, reported)
             for split in ("validation", "test"):
                 payload["report"][split]["phishing"]["recall"] = 0.25
             return pipeline, payload
 
-        _, _, filename, rows = schedule.read_snapshot("first")
+        _, _, filename, rows, _ = schedule.read_snapshot("first")
         _, legacy = low_recall(rows)
         legacy["status"] = "quality_failed"
         legacy["provenance"]["dataset_filename"] = filename
@@ -255,3 +255,39 @@ def test_low_recall_can_be_approved_after_a_legacy_rejection(app, authenticated,
     assert detail["report"]["test"]["phishing"]["recall"] == 0.25
     with app.app_context():
         assert predict("benign0.com/benign")[0].id == run_id
+
+
+def test_synced_report_makes_dataset_pending_and_trains_on_the_correction(app, authenticated):
+    client, headers = authenticated
+    with app.app_context():
+        seed_dataset("reported")
+    assert client.post("/api/v1/ml/train", json={"dataset_id": "reported"}, headers=headers).status_code == 202
+    with app.app_context():
+        schedule.run_due(NOW)
+    first_id = approve_latest(client, headers)
+    assert client.get("/api/v1/ml/schedule").json["pending_dataset"] is False
+    assert request_training_for(client, headers, "reported").json["error"]["code"] == "no_pending_dataset"
+
+    report = client.post(
+        "/api/v1/reports/submit",
+        json={"url": "https://kampus.ac.id/", "type": "False Positive", "category": "Benign"},
+    ).json["report"]
+    assert client.post(f"/api/v1/reports/{report['id']}/sync-dataset", headers=headers).status_code == 200
+
+    # The approved correction alone is enough: no export or re-upload needed.
+    assert client.get("/api/v1/ml/schedule").json["pending_dataset"] is True
+    assert request_training_for(client, headers, "reported").status_code == 202
+    with app.app_context():
+        schedule.run_due(NOW)
+        candidate = db.session.scalar(
+            db.select(MLRun).where(MLRun.id != first_id).order_by(MLRun.created_at.desc())
+        )
+        assert candidate.provenance["reported_rows_in_train"] == 1
+        assert candidate.provenance["split_design_version"].endswith("reports-in-train")
+        assert candidate.row_count == 41
+    approve_latest(client, headers)
+    assert client.get("/api/v1/ml/schedule").json["pending_dataset"] is False
+
+
+def request_training_for(client, headers, dataset_id):
+    return client.post("/api/v1/ml/train", json={"dataset_id": dataset_id}, headers=headers)

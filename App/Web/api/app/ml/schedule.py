@@ -15,7 +15,9 @@ from app.ml.inference import file_sha256
 from app.ml.quality import unsupported_classes_error
 from app.ml.store import lock_model_changes
 from app.ml.training import TrainingError, train
-from app.models import Dataset, DatasetRow, DatasetState, MLRun, TrainingSchedule, now
+from app.models import (
+    Dataset, DatasetRow, DatasetState, MLRun, PredictionReport, TrainingSchedule, now,
+)
 
 JAKARTA = timezone(timedelta(hours=7))
 DEFAULT_TIME = time(2, 0)
@@ -23,11 +25,21 @@ SCHEDULER_LOCK = 14582546
 
 
 def pending_dataset(dataset):
+    """True when no run covers the current version of the active dataset.
+
+    A report synchronised into the dataset changes its digest, so the dataset
+    becomes pending again and the schedule or the manual button retrains it.
+    Runs recorded before digests were stored still match on the id alone.
+    """
     if dataset is None:
         return False
     return not db.session.scalar(
         db.select(db.exists().where(
             MLRun.dataset_id == dataset.id,
+            db.or_(
+                MLRun.dataset_sha256 == dataset_digest(dataset),
+                MLRun.dataset_sha256.is_(None),
+            ),
             db.or_(
                 MLRun.artifact_path.is_not(None),
                 MLRun.provenance["failure_reason"].astext == "unsupported_classes",
@@ -78,11 +90,15 @@ def read_snapshot(requested_dataset_id):
         .where(DatasetRow.dataset_id == dataset.id)
         .order_by(DatasetRow.row_number)
     ).all()
-    return dataset.id, dataset_digest(dataset), dataset.filename, rows
+    # Corrections an admin approved always reach the training partition.
+    reported = frozenset(db.session.scalars(
+        db.select(PredictionReport.url).where(PredictionReport.dataset_synced.is_(True))
+    ))
+    return dataset.id, dataset_digest(dataset), dataset.filename, rows, reported
 
 
-def publish(dataset_id, digest, filename, rows):
-    pipeline, payload = train(rows)
+def publish(dataset_id, digest, filename, rows, reported=frozenset()):
+    pipeline, payload = train(rows, reported)
     issue = unsupported_classes_error(payload["classes"])
     state = db.session.scalar(
         db.select(DatasetState).where(DatasetState.id == 1).with_for_update(read=True)
@@ -174,7 +190,7 @@ def check_schedule(local):
         if snapshot:
             status, message = publish(*snapshot)
         else:
-            status, message = "skipped", "Belum ada dataset unggahan baru yang siap dilatih."
+            status, message = "skipped", "Dataset aktif belum berubah sejak training terakhir."
     except TrainingError as exc:
         db.session.rollback()
         status, message = "failed", str(exc)
