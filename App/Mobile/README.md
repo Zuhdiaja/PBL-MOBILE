@@ -27,7 +27,7 @@ jangan pernah menyalinnya ke repository atau chat.
 | Android | `855765000526-ghe5ee2om1llevphi01hcik8pg9ttriv.apps.googleusercontent.com` |
 
 Client Android dicocokkan Google lewat package name
-`com.example.pbl_semester5` dan SHA-1 debug keystore mesin yang menjalankan
+`com.linkguard.indonesiacemas` dan SHA-1 debug keystore mesin yang menjalankan
 aplikasi, jadi client Android tidak pernah ditulis di perintah; yang selalu
 dipakai di perintah adalah client **Web** (sebagai `serverClientId` agar Google
 mengeluarkan ID token).
