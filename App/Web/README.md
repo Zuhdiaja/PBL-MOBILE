@@ -74,7 +74,7 @@ Sumber yang dituju adalah [MURL 2026 di Mendeley](https://data.mendeley.com/data
 
 ## Laporan
 
-Menu **Laporan** menampung koreksi prediksi dari pengguna mobile. Admin dapat meninjau, mengubah status dan kategori, lalu menyetujui laporan sehingga satu baris baru ditambahkan ke dataset aktif. Gunakan **Unduh CSV aktif** untuk membawa koreksi ke unggahan training berikutnya. Ejaan kategori mengikuti dataset yang sedang aktif, dan kelas `legitimate` tidak pernah diubah.
+Menu **Laporan** menampung koreksi prediksi dari pengguna mobile. Admin dapat meninjau, mengubah status dan kategori, lalu menyetujui laporan sehingga satu baris baru ditambahkan ke dataset aktif. Sinkronisasi menandai dataset aktif sebagai **Menunggu training**, sehingga koreksi ikut dilatih pada jadwal berikutnya atau lewat **Train sekarang** tanpa mengunggah ulang CSV. **Unduh CSV aktif** tetap tersedia untuk menyimpan salinan dataset beserta koreksinya. Ejaan kategori mengikuti dataset yang sedang aktif, dan kelas `legitimate` tidak pernah diubah.
 
 Alur, aturan kategori, kode error, serta cara menguji dengan dataset MURL asli dijelaskan di [reports/README.md](reports/README.md).
 
@@ -94,8 +94,8 @@ Di **Pipeline ML**, klik **Train sekarang** saat dataset aktif sudah selesai dii
 
 1. Unggah CSV melalui **Dataset** dan tunggu impor selesai. Training membutuhkan tepat satu kolom `url` dan satu kolom kelas (`label`, `category`, `class`, atau `type`).
 2. Buka **Jadwal Training**, aktifkan jadwal, pilih jam WIB, lalu simpan. Jadwal awal nonaktif.
-3. Scheduler berjalan di proses sendiri dan memeriksa dataset aktif setiap hari pada menit yang dipilih. Dataset yang sudah berhasil dilatih dilewati. Penyuntingan melalui sinkronisasi laporan saja tidak memicu retraining. Jika scheduler mati pada menit jadwal, pemeriksaan berikutnya berlangsung pada jadwal hari berikutnya.
-4. Training memakai preprocessing URL yang sama dengan inference, menghapus duplikat URL hasil preprocessing, dan membagi data berdasarkan grup domain. CSV harus memiliki minimal dua kelas yang dapat terwakili di train, validation, dan test. Hasil tetap tercatat di riwayat. Kandidat dapat disetujui jika semua kelas dikenali mobile dan artefaknya valid. Admin dapat meninjau metrik per kelas sebelum menyetujui kandidat. Selama training dan peninjauan, pemindaian memakai model yang sudah aktif. Jika training gagal atau dataset berubah saat proses berjalan, model aktif dipertahankan.
+3. Scheduler berjalan di proses sendiri dan memeriksa dataset aktif setiap hari pada menit yang dipilih. Dataset yang isinya belum berubah sejak training terakhir dilewati. Laporan yang disinkronkan mengubah dataset, jadi dataset kembali menunggu training. Jika scheduler mati pada menit jadwal, pemeriksaan berikutnya berlangsung pada jadwal hari berikutnya.
+4. Training memakai preprocessing URL yang sama dengan inference, menghapus duplikat URL hasil preprocessing, dan membagi data berdasarkan grup domain. URL dari laporan yang disinkronkan selalu masuk partisi train bersama seluruh grup domainnya, dan labelnya menggantikan label lama untuk URL yang sama. Akibatnya domain tersebut tidak ikut diuji di validation/test. CSV harus memiliki minimal dua kelas yang dapat terwakili di train, validation, dan test. Hasil tetap tercatat di riwayat. Kandidat dapat disetujui jika semua kelas dikenali mobile dan artefaknya valid. Admin dapat meninjau metrik per kelas sebelum menyetujui kandidat. Selama training dan peninjauan, pemindaian memakai model yang sudah aktif. Jika training gagal atau dataset berubah saat proses berjalan, model aktif dipertahankan.
 
 Untuk membandingkan metrik notebook tanpa mengubah model pemindaian, gunakan **Impor hasil** atau perintah berikut:
 
