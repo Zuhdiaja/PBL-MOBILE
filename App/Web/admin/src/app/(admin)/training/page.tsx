@@ -91,7 +91,7 @@ export default function TrainingPage() {
       <div className="page-heading">
         <div>
           <h1>Jadwal Training</h1>
-          <p>Latih ulang model secara otomatis setelah dataset CSV baru berhasil diimpor.</p>
+          <p>Latih ulang model secara otomatis setelah dataset CSV baru diimpor atau laporan disinkronkan.</p>
         </div>
         <Link
           className="text-sm font-medium text-primary underline-offset-4 hover:underline"

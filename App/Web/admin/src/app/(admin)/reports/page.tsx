@@ -691,7 +691,8 @@ export default function ReportsPage() {
           </DialogTitle>
           <DialogDescription>
             Tindakan ini akan menyetujui laporan dan menambahkan URL ini sebagai baris data baru ke
-            dataset aktif untuk bahan pelatihan model SVM.
+            dataset aktif. Baris ini selalu masuk partisi train pada training berikutnya, yang
+            berjalan sesuai jadwal atau lewat Train sekarang di Pipeline ML.
           </DialogDescription>
 
           {selectedReport && (

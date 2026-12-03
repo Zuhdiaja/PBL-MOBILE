@@ -1173,9 +1173,9 @@ export default function PipelineMLPage() {
                             <Link className="underline" href="/training">
                               Jadwal Training
                             </Link>{" "}
-                            untuk memeriksa status dataset terbaru. Training menunggu unggahan baru.
-                            Unduh CSV aktif dari halaman Dataset untuk membawa koreksi yang sudah
-                            disinkronkan.
+                            untuk memeriksa status dataset terbaru. Dataset sudah berubah, misalnya
+                            karena laporan yang disinkronkan; jalankan Train sekarang atau tunggu
+                            jadwal training.
                           </p>
                         )}
                       </div>
