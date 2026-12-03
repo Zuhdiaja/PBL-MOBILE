@@ -259,3 +259,50 @@ def test_model_input_is_total_for_non_strings():
 
 def test_model_input_strips_scheme_only_once():
     assert model_input("http://https://example.com") == "https://example.com"
+
+
+# --- report rows always reach the training partition -------------------------
+
+def _split_rows():
+    return [
+        (f"{label}{index}.com/page", label)
+        for label in ("benign", "phishing")
+        for index in range(30)
+    ]
+
+
+def test_pinned_rows_and_their_domain_group_always_land_in_train():
+    import numpy as np
+    from app.ml.training import split_dataset
+
+    rows = _split_rows() + [("kampus.ac.id/", "benign"), ("kampus.ac.id/berita", "benign")]
+    texts = np.asarray([url for url, _ in rows], dtype=object)
+    labels = np.asarray([label for _, label in rows])
+    pinned = [len(rows) - 2]
+    split = split_dataset(texts, labels, pinned)
+    train = set(split["train"].tolist())
+    assert {len(rows) - 2, len(rows) - 1} <= train
+    held_out = set(split["validation"].tolist()) | set(split["test"].tolist())
+    assert not train & held_out
+
+
+def test_unpinned_split_is_unchanged():
+    import numpy as np
+    from app.ml.training import split_dataset
+
+    rows = _split_rows()
+    texts = np.asarray([url for url, _ in rows], dtype=object)
+    labels = np.asarray([label for _, label in rows])
+    plain, empty = split_dataset(texts, labels), split_dataset(texts, labels, [])
+    for role in ("train", "validation", "test"):
+        assert plain[role].tolist() == empty[role].tolist()
+
+
+def test_report_label_overrides_an_older_conflicting_row():
+    from app.ml.training import TrainingError, train
+
+    rows = _split_rows() + [("https://benign3.com/page", "phishing")]
+    with pytest.raises(TrainingError, match="label berbeda"):
+        train(rows)
+    _, payload = train(rows, {"https://benign3.com/page"})
+    assert payload["provenance"]["reported_rows_in_train"] == 1
