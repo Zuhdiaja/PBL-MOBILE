@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../widgets/scan_components.dart';
 import '../../domain/entities/scan_result.dart';
+import '../widgets/certainty_meter.dart';
 
 class ScanDetailScreen extends StatefulWidget {
   const ScanDetailScreen({
@@ -47,6 +48,7 @@ class _ScanDetailScreenState extends State<ScanDetailScreen> {
     builder: (context) {
       final result = controller.result!;
       final color = context.colors.status(result.category);
+      final certainty = result.certainty;
       return ScanSubpage(
         title: 'Detail hasil',
         onNavigate: widget.onNavigate,
@@ -143,8 +145,8 @@ class _ScanDetailScreenState extends State<ScanDetailScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        result.hasMarginScore
-                            ? 'Skor margin'
+                        certainty != null
+                            ? 'Kepastian hasil'
                             : 'Keyakinan model',
                         style: TextStyle(
                           fontSize: 11,
@@ -152,15 +154,19 @@ class _ScanDetailScreenState extends State<ScanDetailScreen> {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Text(
-                        result.hasMarginScore
-                            ? result.formattedScore
-                            : '${result.confidence}%',
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
+                      if (certainty != null)
+                        CertaintyMeter(
+                          certainty: certainty,
+                          color: certaintyColor(context, certainty, color),
+                        )
+                      else
+                        Text(
+                          '${result.confidence}%',
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -169,13 +175,13 @@ class _ScanDetailScreenState extends State<ScanDetailScreen> {
           ),
           const SizedBox(height: 22),
           Text(
-            result.hasMarginScore ? 'Arti skor margin' : 'Arti keyakinan model',
+            certainty != null ? 'Arti kepastian hasil' : 'Arti keyakinan model',
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
           Text(
-            result.hasMarginScore
-                ? 'Skor ini adalah margin keputusan model untuk kategori terpilih. Nilainya bisa negatif dan tidak dibatasi 0–1, jadi bukan probabilitas maupun persentase keamanan.'
+            certainty != null
+                ? '${certainty.explanation} Ini bukan jaminan bahwa tautan aman.'
                 : 'Persentase ini menunjukkan keyakinan model terhadap kategori hasil. Angka ini bukan persentase keamanan atau jaminan bahwa tautan aman.',
             style: TextStyle(
               color: context.colors.muted,
@@ -183,6 +189,7 @@ class _ScanDetailScreenState extends State<ScanDetailScreen> {
               height: 1.8,
             ),
           ),
+          if (certainty != null) _TechnicalDetail(score: result.formattedScore),
           const SizedBox(height: 24),
           const Text(
             'Rincian pemeriksaan',
@@ -240,6 +247,40 @@ class _ScanDetailScreenState extends State<ScanDetailScreen> {
         ],
       );
     },
+  );
+}
+
+/// The raw SVM margin, folded away for readers who want the number.
+class _TechnicalDetail extends StatelessWidget {
+  const _TechnicalDetail({required this.score});
+  final String score;
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+    child: ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.only(bottom: 4),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      iconColor: context.colors.muted,
+      collapsedIconColor: context.colors.muted,
+      title: Text(
+        'Detail teknis',
+        style: TextStyle(fontSize: 12, color: context.colors.muted),
+      ),
+      children: [
+        _MetaRow(label: 'Skor margin SVM', value: score),
+        const SizedBox(height: 8),
+        Text(
+          'Kepastian tinggi berarti skor ≥ 1, sedang berarti 0 sampai di bawah 1, '
+          'dan rendah berarti di bawah 0. Skor margin bukan probabilitas.',
+          style: TextStyle(
+            fontSize: 11,
+            color: context.colors.muted,
+            height: 1.7,
+          ),
+        ),
+      ],
+    ),
   );
 }
 

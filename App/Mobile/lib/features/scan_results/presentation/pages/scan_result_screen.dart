@@ -100,7 +100,7 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
             )
           else if (results.isNotEmpty)
             const InfoNote(
-              'Hasil berasal dari model SVM + TF-IDF. Skor margin bukan probabilitas keamanan.',
+              'Hasil berasal dari model SVM + TF-IDF. Buka detail untuk melihat kepastian hasil; ini bukan jaminan tautan aman.',
             ),
         ],
       );

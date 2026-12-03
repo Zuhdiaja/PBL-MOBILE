@@ -1,3 +1,5 @@
+import 'score_certainty.dart';
+
 /// Classification result for a single scanned URL.
 ///
 /// Presentation concerns such as colors and icons stay outside the domain.
@@ -48,6 +50,10 @@ class ScanResult {
 
   /// True when [score] is a margin, which is not a probability.
   bool get hasMarginScore => score != null && scoreKind == 'margin';
+
+  /// Plain-language reading of a margin score, or null without one.
+  ScoreCertainty? get certainty =>
+      hasMarginScore ? ScoreCertainty.fromMargin(score!) : null;
 
   /// Score formatted for the detail screen.
   String get formattedScore => score == null ? '—' : score!.toStringAsFixed(4);

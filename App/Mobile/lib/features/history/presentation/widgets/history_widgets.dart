@@ -109,8 +109,8 @@ class HistoryRow extends StatelessWidget {
                       ),
                       CategoryBadge(entry.category),
                       Text(
-                        entry.hasMarginScore
-                            ? 'Skor margin ${entry.formattedScore}'
+                        entry.certainty != null
+                            ? 'Kepastian ${entry.certainty!.label.toLowerCase()}'
                             : 'Keyakinan ${entry.confidence}%',
                         style: TextStyle(
                           color: context.colors.muted,
