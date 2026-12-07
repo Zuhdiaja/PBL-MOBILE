@@ -1,4 +1,4 @@
-package com.example.pbl_semester5
+package com.linkguard.indonesiacemas
 
 import io.flutter.embedding.android.FlutterActivity
 
