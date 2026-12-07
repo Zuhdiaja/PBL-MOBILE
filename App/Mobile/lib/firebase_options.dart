@@ -52,7 +52,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyDLzgp-QCBQsi9ceCMFqfbjY1CwBDlnKEI',
-    appId: '1:770782614042:android:0dd1eb164ebed32395f7a3',
+    appId: '1:770782614042:android:1c89735eb6b3e58195f7a3',
     messagingSenderId: '770782614042',
     projectId: 'link-guard-93626',
     storageBucket: 'link-guard-93626.firebasestorage.app',
