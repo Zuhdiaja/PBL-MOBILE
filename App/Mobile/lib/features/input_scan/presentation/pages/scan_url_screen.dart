@@ -121,6 +121,7 @@ class _ScanUrlScreenState extends State<ScanUrlScreen> {
                     ),
                   UrlField(
                     key: ObjectKey(_controllers[i]),
+                    fieldKey: ValueKey('scan-url-input-$i'),
                     controller: _controllers[i],
                     label: _controllers.length > 1 ? 'URL ${i + 1}' : null,
                     validator: validateUrl,

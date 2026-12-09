@@ -201,14 +201,17 @@ class UrlField extends StatelessWidget {
     this.validator,
     this.onChanged,
     this.label,
+    this.fieldKey,
   });
   final TextEditingController controller;
   final VoidCallback onPaste;
   final FormFieldValidator<String>? validator;
   final ValueChanged<String>? onChanged;
   final String? label;
+  final Key? fieldKey;
   @override
   Widget build(BuildContext context) => TextFormField(
+    key: fieldKey,
     controller: controller,
     validator: validator,
     autovalidateMode: AutovalidateMode.onUserInteraction,

@@ -225,6 +225,7 @@ class _LabeledFieldState extends State<_LabeledField> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       TextField(
+        key: ValueKey('auth-field-${widget.field.label.toLowerCase()}'),
         controller: widget.field.controller,
         obscureText: widget.field.obscure && !_visible,
         keyboardType: widget.field.keyboardType,
