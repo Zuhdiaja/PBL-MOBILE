@@ -151,6 +151,7 @@ class _ReportPredictionScreenState extends State<ReportPredictionScreen> {
             )
           else
             DropdownButtonFormField<String>(
+              key: const ValueKey('report-category-dropdown'),
               initialValue: c.category.isEmpty ? null : c.category,
               isExpanded: true,
               hint: const Text('Pilih kategori'),
@@ -175,6 +176,7 @@ class _ReportPredictionScreenState extends State<ReportPredictionScreen> {
           ),
           const SizedBox(height: 10),
           TextFormField(
+            key: const ValueKey('report-notes-input'),
             controller: c.notes,
             maxLines: 4,
             style: TextStyle(fontSize: 14, color: context.colors.ink),
